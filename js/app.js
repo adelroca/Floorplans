@@ -21,7 +21,7 @@ const ICONS = {
 };
 
 const SHORTCUTS = [
-  ['Tools', [['V', 'Select / move'], ['W', 'Wall'], ['P', 'Partition'], ['D', 'Door'], ['N', 'Window'], ['K', 'Skylight (velux)'], ['S', 'Stairwell'], ['R', 'Room'], ['M', 'Measure'], ['C', 'Set scale (calibrate)'], ['J', 'Crop background plan'], ['U', 'Move background plan'], ['H / Space', 'Pan']]],
+  ['Tools', [['V', 'Select / move'], ['W', 'Wall'], ['P', 'Partition'], ['D', 'Door'], ['N', 'Window'], ['K', 'Skylight (velux)'], ['S', 'Stairwell'], ['R', 'Room'], ['M', 'Measure'], ['C', 'Set scale (calibrate)'], ['J', 'Crop background plan'], ['U', 'Move background plan'], ['Hold Space + move mouse', 'Pan'], ['H', 'Pan tool']]],
   ['Drawing', [['Click', 'Add wall point'], ['0-9 then ⏎', 'Exact length in cm'], ['⏎ / Esc / dbl-click', 'Finish wall'], ['Shift', 'Free angle / no snap'], ['G', 'Snapping on/off']]],
   ['Edit', [['⌘/Ctrl Z', 'Undo'], ['⌘/Ctrl ⇧ Z / Ctrl Y', 'Redo'], ['⌫ / Del', 'Delete'], ['⌘/Ctrl C / V', 'Copy / paste'], ['⌘/Ctrl D', 'Duplicate'], ['⌘/Ctrl A', 'Select all'], ['Arrows', 'Nudge 1 cm (⇧ 10 cm)'], ['X / ⇧X', 'Flip door swing / hinge'], ['Q', 'Rotate stair / velux 90°'], ['1-6', 'Room category'], ['⇧ 1-7', 'Room typology']]],
   ['View', [['A', 'Show / hide areas'], ['B', 'Show / hide plan'], ['[ / ]', 'Plan opacity −/+'], ['L', 'Ghost of floor below'], ['F', 'Fit to screen'], ['+ / −', 'Zoom'], ['PgUp / PgDn', 'Floor up / down'], ['⌘/Ctrl E', 'Export'], ['⌘/Ctrl K', 'Ask Claude'], ['?', 'This help']]],
@@ -772,7 +772,7 @@ class App {
       if (ed.draft?.kind === 'wallchain' && !mod && (/^[0-9.,]$/.test(e.key) || (e.key === 'Backspace' && ed.lenBuf))) { stop(); ed.typeLength(e.key); return; }
       if (e.key === 'Enter') { stop(); if (!ed.commitTypedLength()) ed.cancelDraft(); return; }
       if (e.key === 'Escape') { if (ed.draft) ed.cancelDraft(); else if (ed.tool !== 'select') ed.setTool('select'); else { ed.sel.clear(); this.onSelection(); } return; }
-      if (e.code === 'Space') { stop(); this.spaceDown = true; $('#canvas').classList.add('panning'); return; }
+      if (e.code === 'Space') { stop(); if (!this.spaceDown) this.editor.lastPt = null; this.spaceDown = true; $('#canvas').classList.add('panning'); return; }
       if (mod) {
         if (k === 'z') { stop(); e.shiftKey ? this.doRedo() : this.doUndo(); }
         else if (k === 'y') { stop(); this.doRedo(); }

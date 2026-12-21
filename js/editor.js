@@ -205,6 +205,12 @@ export class Editor {
     const p = this.toWorld(e);
     this.cursor = p;
     this.app.onCursor?.(p);
+    if (this.app.spaceDown && !this.drag) {
+      if (this.lastPt) { this.view.x -= (e.clientX - this.lastPt.x) / this.view.k; this.view.y -= (e.clientY - this.lastPt.y) / this.view.k; this.render(); }
+      this.lastPt = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    this.lastPt = { x: e.clientX, y: e.clientY };
     const d = this.drag;
     if (d?.kind === 'pan') { this.view.x = d.vx - (e.clientX - d.sx) / this.view.k; this.view.y = d.vy - (e.clientY - d.sy) / this.view.k; return this.render(); }
     if (d?.kind === 'move') return this.moveDrag(p, e);
@@ -448,15 +454,8 @@ export class Editor {
     // stairs & skylights
     for (const s of f.stairs) out.push(this.stairSvg(s, this.sel.has(s.id)));
     for (const s of f.skylights) out.push(this.skylightSvg(s, this.sel.has(s.id)));
-    // labels
-    for (const s of an.spaces) {
-      if (!s.room) continue;
-      const r = s.room;
-      const fs = Math.max(px(11), Math.min(0.32, Math.sqrt(s.net.area) * 0.09));
-      const title = roomTitle(r);
-      out.push(`<text x="${r.x}" y="${r.y}" class="lbl" font-size="${fs}" text-anchor="middle">${esc(title)}</text>`);
-      if (this.showAreas) out.push(`<text x="${r.x}" y="${r.y + fs * 1.25}" class="lbl area" font-size="${fs * 0.95}" text-anchor="middle">${f2(s.net.area)} m²</text>`);
-    }
+    // labels: always fitted inside the room
+    for (const s of an.spaces) if (s.room) out.push(this.labelSvg(s));
     for (const r of an.orphans) out.push(`<text x="${r.x}" y="${r.y}" class="lbl orphan" font-size="${px(12)}" text-anchor="middle">⚠ ${esc(roomTitle(r))} (not closed)</text>`);
     // street / garden markers
     out.push(this.sidesSvg());
@@ -498,6 +497,53 @@ export class Editor {
     }
     out.push('</g>');
     this.svg.innerHTML = out.join('');
+  }
+
+  /** Extent [min,max] of the room along a horizontal (axis 'x') or vertical line through p. */
+  spanAt(rings, p, axis) {
+    const hits = [];
+    const [u, v] = axis === 'x' ? ['x', 'y'] : ['y', 'x'];
+    for (const r of rings) for (let i = 0; i < r.length; i++) {
+      const a = Array.isArray(r[i]) ? { x: r[i][0], y: r[i][1] } : r[i];
+      const bb = r[(i + 1) % r.length], b = Array.isArray(bb) ? { x: bb[0], y: bb[1] } : bb;
+      if ((a[v] > p[v]) !== (b[v] > p[v])) hits.push(a[u] + ((p[v] - a[v]) / (b[v] - a[v])) * (b[u] - a[u]));
+    }
+    hits.sort((m, n) => m - n);
+    for (let i = 0; i + 1 < hits.length; i += 2) if (p[u] >= hits[i] && p[u] <= hits[i + 1]) return [hits[i], hits[i + 1]];
+    return null;
+  }
+
+  /**
+   * Label rules: centred in the room at the seed point, text sized to fit the free width and height.
+   * Tries "Name · Typology" on one line, then on two lines; if still unreadable keeps only the area,
+   * then nothing (select the room to see it in the side panel).
+   */
+  labelSvg(s) {
+    const r = s.room, rings = s.net.rings, k = this.view.k;
+    let c = { x: r.x, y: r.y };
+    const hs = this.spanAt(rings, c, 'x');
+    if (!hs) return '';
+    c.x = (hs[0] + hs[1]) / 2;
+    const vs = this.spanAt(rings, c, 'y') || [c.y - 0.5, c.y + 0.5];
+    c.y = (vs[0] + vs[1]) / 2;
+    const hs2 = this.spanAt(rings, c, 'x') || hs;
+    const W = (hs2[1] - hs2[0]) * 0.86, H = (vs[1] - vs[0]) * 0.8;
+    const title = roomTitle(r), area = f2(s.net.area) + ' m²';
+    const parts = title.split(' · ');
+    const layouts = [[title], parts.length > 1 ? parts : null].filter(Boolean).map((l) => (this.showAreas ? [...l, area] : l));
+    if (this.showAreas) layouts.push([area]);
+    const CH = 0.58, LH = 1.2, MAX = 0.3, MIN = 7 / k;
+    let best = null;
+    for (const lines of layouts) {
+      const longest = Math.max(...lines.map((t) => t.length));
+      const fs = Math.min(MAX, Math.max(14, Math.min(26, 9 + Math.sqrt(s.net.area))) / k, W / (longest * CH), H / (lines.length * LH));
+      if (fs >= MIN && (!best || fs > best.fs * 1.15)) best = { lines, fs };
+      if (best && best.fs >= Math.min(MAX, 13 / k)) break;
+    }
+    if (!best) return '';
+    const { lines, fs } = best;
+    const y0 = c.y - ((lines.length - 1) * fs * LH) / 2 + fs * 0.35;
+    return lines.map((t, i) => `<text x="${c.x}" y="${y0 + i * fs * LH}" class="lbl${t === area ? ' area' : ''}" font-size="${fs}" text-anchor="middle">${esc(t)}</text>`).join('');
   }
 
   gridSvg() {
