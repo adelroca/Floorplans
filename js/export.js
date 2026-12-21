@@ -51,7 +51,7 @@ export function buildExport(project, floors) {
   for (const row of COMMON_ROWS.slice(0, 11)) for (const l of levels) if (commons[row]?.[l]) totals[l] = (totals[l] || 0) + commons[row][l];
   commons['Total common areas'] = totals;
 
-  const roomRows = rooms.map((r) => [r.Floor, r['Floor type'], r.near, r.side, fmt(r.area), '', '', r.bath, r.comment]);
+  const roomRows = rooms.map((r) => [r.Floor, r['Floor type'], r.near, r.side, fmt(r.area), '', fmt(r.area), r.bath, r.comment]);
   const commonRows = COMMON_ROWS.map((row) => [row, ...levels.map((l) => (row && commons[row]?.[l] ? fmt(commons[row][l]) : ''))]);
   return { roomRows, commonRows, levels, rooms };
 }

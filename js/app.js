@@ -676,7 +676,7 @@ class App {
       <div class="row"><button class="btn primary" id="ex-md">Copy as Markdown</button><button class="btn" id="ex-rooms">Copy Rooms for Sheets</button><button class="btn" id="ex-common">Copy Common areas for Sheets</button></div>
       <h3>Rooms <small>${e.roomRows.length} bedrooms</small></h3>${table(short, e.roomRows)}
       <h3>Common areas <small>m² per floor</small></h3>${table(['Floor', ...e.levels.map(String)], e.commonRows)}
-      <p class="note">Bedrooms are listed from the lowest floor up. "Delta to standard room" and "Size" are left empty. Studios export as Private+Toilet with "studio" in the comment column.</p>
+      <p class="note">Bedrooms are listed from the lowest floor up. "Delta to standard room" is left empty; "Size" is the room surface measured on the plan. Studios export as Private+Toilet with "studio" in the comment column.</p>
       <div class="row end"><button class="btn" value="cancel">Close</button></div>`, (dlg) => {
       dlg.classList.add('wide');
       const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); this.toast('Copied'); } catch { this.toast('Copy was blocked by the browser'); } };
